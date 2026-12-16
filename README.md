@@ -10,7 +10,7 @@ Record yourself talking. Claude turns it into a finished vertical Reel, on your 
 | | Title, captions, zooms and split-screen clips |
 | | Clean voice, with music that gets quieter when you speak |
 
-Our first real video went from **102 to 54 seconds**.
+The look is yours: on the first run Claude asks about fonts, colours, brightness, pace and music, shows you examples, and remembers your answers.
 
 ## Start
 
@@ -50,7 +50,7 @@ Everything is in one file, [REEL_EDITOR.md](REEL_EDITOR.md): setup, workflow, sc
 
 - **Works on** macOS, Windows and Linux. The full test was done on Linux, so if something fails on your system, paste the error into Claude Code.
 - **Privacy:** the video stays on your computer. The transcript and the test stills are sent to Claude.
-- **Colour:** the brightness setting was made for one dim room. Ask Claude to adjust it to your light.
+- **Changing the look:** say "change my settings" at any time, or ask for something different in just one video.
 - **Music and fonts** in the kit are free to use. The details are in [Rights](REEL_EDITOR.md#rights).
 
 ## Made by

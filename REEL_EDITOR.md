@@ -60,14 +60,21 @@ On a Mac without [Homebrew](https://brew.sh), ask the user to install it first: 
 import pathlib, re, subprocess, sys
 md = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"); kit = pathlib.Path.home() / ".claude/skills/reel-editor"
 for name, body in re.findall(r"<!-- file: (\S+) -->\n````\w*\n(.*?)\n````", md, re.S):
-    f = kit / name; f.parent.mkdir(parents=True, exist_ok=True); f.write_text(body + "\n", encoding="utf-8"); print("wrote", f)
+    f = kit / name; f.parent.mkdir(parents=True, exist_ok=True)
+    if name == "settings.json" and f.exists(): continue   # never overwrite the user's choices
+    f.write_text(body + "\n", encoding="utf-8"); print("wrote", f)
 (kit / "SKILL.md").write_text(md.split("\n<!-- KIT FILES -->\n")[0], encoding="utf-8")
 G = "https://raw.githubusercontent.com/google/fonts/main/ofl/"
 for name, url in {"fonts/BowlbyOne-Regular.ttf": G + "bowlbyone/BowlbyOne-Regular.ttf", "fonts/Commissioner.ttf": G + "commissioner/Commissioner%5BFLAR,VOLM,slnt,wght%5D.ttf",
+                  "fonts/Anton-Regular.ttf": G + "anton/Anton-Regular.ttf", "fonts/ArchivoBlack-Regular.ttf": G + "archivoblack/ArchivoBlack-Regular.ttf",
+                  "fonts/Montserrat.ttf": G + "montserrat/Montserrat%5Bwght%5D.ttf", "fonts/Figtree.ttf": G + "figtree/Figtree%5Bwght%5D.ttf", "fonts/NotoSansJP.ttf": G + "notosansjp/NotoSansJP%5Bwght%5D.ttf",
                   "fonts/PatrickHand-Regular.ttf": G + "patrickhand/PatrickHand-Regular.ttf", "fonts/YuseiMagic-Regular.ttf": G + "yuseimagic/YuseiMagic-Regular.ttf",
                   "music/funshine_cc0.mp3": "https://archive.org/download/freepd/upbeat/Funshine.mp3"}.items():
-    f = kit / name; f.parent.mkdir(parents=True, exist_ok=True); ok = subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", str(f), url]).returncode == 0
-    print("downloaded" if ok else "FAILED (get it by hand):", f, "" if ok else url)
+    f = kit / name; f.parent.mkdir(parents=True, exist_ok=True)
+    if f.exists(): continue
+    ok = subprocess.run(["curl", "-fsSL", "--retry", "5", "--retry-all-errors", "-o", str(f), url]).returncode == 0
+    if not ok: f.unlink(missing_ok=True)   # no half files
+    print("downloaded" if ok else "FAILED, run this script again:", f, "" if ok else url)
 ```
 
 **3. Check.** Run `uv run ~/.claude/skills/reel-editor/scripts/check_video.py VIDEO` on the user's video. If it prints the size and the loudness, the setup works. Tell the user to restart Claude Code so `/reel-editor` appears.
@@ -80,11 +87,38 @@ for name, url in {"fonts/BowlbyOne-Regular.ttf": G + "bowlbyone/BowlbyOne-Regula
 | `reels-script` | structure of a Reel, works-on-mute test | [social-media-skills/skills](https://github.com/social-media-skills/skills) |
 | `ad-hook-analyzer` | ranks the hooks | [mbfinotti/advertising-skills](https://github.com/mbfinotti/advertising-skills) |
 
+## Preferences: ask, do not assume
+
+The look belongs to the user. The first time they use the kit, or when they say "change my settings", ask the questions below, at most four at a time, with the first option as the suggested one. If they say "you choose", use the first options. Save the answers in `KIT/settings.json`; every video uses them, and a plan can override any of them.
+
+| Question | Options | Setting |
+|---|---|---|
+| Title font? | **Bowlby One** (heavy, playful) · **Anton** (tall, narrow) · **Archivo Black** (clean) · their own file | `fonts.title`, `title_size` |
+| Caption font? | **Commissioner** (soft) · **Montserrat** (wide, modern) · **Figtree** (simple) · **Noto Sans JP** (needed for Japanese) · their own file | `fonts.caption` |
+| Title straight or tilted? | slightly tilted: 1.7 · straight: 0 | `title_tilt` |
+| Highlight colour? | yellow · white · their brand colour | `highlight_color` |
+| Brightness? | original: 0 · a little: 10 · clearly brighter: 20 | `brightness` |
+| Pace? | natural: 1.1 · lively: 1.2 · fast: 1.3 | `speed` |
+| Music? | the kit's track · their own file · none | `music` |
+| Sound effects and opening punch? | yes · no | `sound_effects`, `opening_punch` |
+
+For fonts, colour and brightness, words are not enough: render the same test still with each option and let them choose by looking.
+
+| Title font | File | `title_size` |
+|---|---|---|
+| Bowlby One | `fonts/BowlbyOne-Regular.ttf` | 62 |
+| Anton | `fonts/Anton-Regular.ttf` | 84 |
+| Archivo Black | `fonts/ArchivoBlack-Regular.ttf` | 64 |
+
+Caption files: `fonts/Commissioner.ttf`, `fonts/Montserrat.ttf`, `fonts/Figtree.ttf`, `fonts/NotoSansJP.ttf`. Bowlby One, Anton and Archivo Black have no Japanese characters: for a Japanese title use Noto Sans JP too.
+
 ## Workflow
 
 `KIT` below means `~/.claude/skills/reel-editor`. Keep the raw video untouched. Save each version under a new name (`plan_v1.json`, `reel_v1.mp4`, `plan_v2.json`...), never overwrite.
 
 ### 1. Measure
+
+If `KIT/settings.json` still has `"asked": false`, do the Preferences questions first and set it to `true`.
 
 `uv run KIT/scripts/check_video.py VIDEO`
 
@@ -105,7 +139,7 @@ Target order: **hook → why I am talking about this → context in one sentence
 
 - Cut: the same idea said twice, the second example of the same list, loose "so, anyway".
 - Segments may be used out of order if the story gets better.
-- The story decides the length. Do not cut something important to reach a round number. Our first real video went from 102 s to 54 s.
+- The story decides the length. Do not cut something important to reach a round number.
 - Cut where there is silence or a clear drop in volume, never in the middle of a word.
 
 **Hook.** Write about ten options and compare: does it stop the scroll, is it specific, does the video deliver it, can it be read in 3 seconds? A quote that the viewer will agree or disagree with works well as the title. It must work without sound.
@@ -120,7 +154,7 @@ Read only the chosen lines, in order, as if you had never seen the video:
 - [ ] Can more than half of the viewers answer the final request? Ask about a wide experience, not a narrow one.
 - [ ] Who would send this to whom?
 
-Then re-read **everything you left out**. Our first version had dropped the lines that spoke directly to the target audience.
+Then re-read **everything you left out**. The line that speaks directly to the target audience is easy to drop by mistake.
 
 Show the chosen script to the user before rendering.
 
@@ -157,12 +191,9 @@ Copy `KIT/plan_example.json` next to the video and fill it in. **All times are i
 | `zooms` | `[time, start, end]` |
 | `broll` | `from`, `to`, `clip`, `clip_start` (second of the clip), `center_x` (0 left, 1 right) |
 | `face` | `x`, `y`: point that the zoom keeps still; `split_top`: first row shown in split screen |
-| `color_curve` | input and output levels per channel; delete it to keep the original colour |
-| `music` | `file`, `start`, `speech_db`, `pause_db`, `fade_out_s` |
 | `hold_end_s` | holds the last frame |
-| `fonts` | `title` and `caption`, if you want other fonts |
 
-Other settings, with their defaults: `title_size` 62, `title_y` 365, `title_tilt` 1.7, `title_line_gap` 0.98, `caption_size` 66, `caption_y` 1445, `caption_weight` 740, `highlight_size` 150, `highlight_color` [255, 221, 51], `opening_punch` true, `sound_effects` true.
+Anything from `settings.json` can also go in the plan, only for that video: `fonts`, `speed`, `brightness`, `music` (`file`, `start`, `speech_db`, `pause_db`, `fade_out_s`, or `false` for none), `title_size` 62, `title_y` 365, `title_tilt` 1.7, `title_line_gap` 0.98, `caption_size` 66, `caption_y` 1445, `caption_weight` 740, `highlight_size` 150, `highlight_color` [255, 221, 51], `opening_punch` true, `sound_effects` true. For full control of the colour, `color_curve` takes input and output levels: `{"in": [0, 128, 255], "r": [...], "g": [...], "b": [...]}`.
 
 ### 7. Test stills
 
@@ -185,18 +216,20 @@ These times are of the **final** video. Open every image and check:
 
 ## Style guide
 
+These are starting values, not rules. The user's preferences come first.
+
 Canvas: 1080 x 1920, 30 fps. Positions are measured from the top.
 
 **Title**
-- Font [Bowlby One](https://fonts.google.com/specimen/Bowlby+One), white, capitals, 62 px, up to 3 short lines, centre at y = 365.
-- Lines climb 1.7 degrees to the right while the letters stay upright. It gives energy without looking crooked.
+- Font from the preferences (first option [Bowlby One](https://fonts.google.com/specimen/Bowlby+One)), white, capitals, 62 px, up to 3 short lines, centre at y = 365.
+- If tilted, lines climb 1.7 degrees to the right while the letters stay upright. It gives energy without looking crooked.
 - Change it with each part of the story, about 4 titles per video: hook quote → what it is about → question → request. The last one carries the call to action.
 - Hidden during split screen, so it never covers the clip.
 
 **Captions**
-- Font [Commissioner](https://fonts.google.com/specimen/Commissioner) bold, white, 66 px, one line, up to about 26 characters, centre at y = 1445. This keeps them above the Instagram buttons and below the mouth.
+- Font from the preferences (first option [Commissioner](https://fonts.google.com/specimen/Commissioner)), bold, white, 66 px, one line, up to about 26 characters, centre at y = 1445. This keeps them above the Instagram buttons and below the mouth.
 - Break at natural pauses. Each caption starts together with its first word.
-- 2 or 3 highlight words per video, no more: 150 px, yellow, slightly rotated, with a small bounce.
+- 2 or 3 highlight words per video, no more: 150 px, in the highlight colour, slightly rotated, with a small bounce.
 - Foreign words on screen: original script, then pronunciation, then translation, one line each, one colour each.
 
 **Shadow.** Two layers: a tight one (5 px down, small blur) for the edge, and a wide one (9 px down, large blur) for light backgrounds. It replaces the outline, which looks cheap.
@@ -211,7 +244,7 @@ Canvas: 1080 x 1920, 30 fps. Positions are measured from the top.
 - If no good clip exists, a highlight word is better than a bad clip.
 - For text, lists or a school theme, make your own board: copy `KIT/board_example.json`, edit it, and run `uv run KIT/scripts/chalkboard.py board.json board.mp4`. For Japanese use `fonts/YuseiMagic-Regular.ttf`.
 
-**Colour.** The curve in the example lifts the brightness by about 22% and keeps the saturation. It was measured on one dim indoor video. With other light, look at a still and reduce it or delete it.
+**Colour.** Original by default, because every room has its own light. If the video is dark, show the user the same still with `brightness` 0, 10 and 20 and let them pick. If they have a hand-edited version they like, measure it and copy it with `color_curve`.
 
 **Sound**
 - Voice: low rumble removed, light noise reduction, compression, final level about -14 LUFS.
@@ -238,6 +271,7 @@ Canvas: 1080 x 1920, 30 fps. Positions are measured from the top.
 | Voice sounds slightly metallic | this FFmpeg has no `rubberband` filter; set `speed` to 1.1 |
 | "caption too wide" | split it in two |
 | Render is slow | normal: about 1 to 3 minutes for a 1-minute Reel |
+| A download fails in Setup | run `unpack.py` again: it only gets what is missing. Without the music file, set `"music": false` |
 | First transcription is slow | it is downloading the speech model ([faster-whisper](https://github.com/SYSTRAN/faster-whisper)), only once |
 
 <!-- KIT FILES -->
@@ -344,7 +378,12 @@ FIT = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}"   # any
 KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 plan_path, out = sys.argv[1], sys.argv[2]
 shots = [float(x) for x in sys.argv[4:]] if "--stills" in sys.argv else None
-P = json.load(open(plan_path, encoding="utf-8")); BASE = os.path.dirname(os.path.abspath(plan_path))
+P = json.load(open(plan_path, encoding="utf-8")); cfg = os.path.join(KIT, "settings.json")
+if os.path.exists(cfg):  # user's saved preferences; the plan wins
+    S = json.load(open(cfg, encoding="utf-8"))
+    if "brightness" in P: S.pop("color_curve", None)
+    P = {**S, **P, "fonts": {**S.get("fonts", {}), **P.get("fonts", {})}}
+BASE = os.path.dirname(os.path.abspath(plan_path))
 def path(p):  # looks next to the plan first, then inside the kit
     for c in (p, os.path.join(BASE, p), os.path.join(KIT, p)):
         if os.path.isabs(c) and os.path.exists(c): return c
@@ -447,7 +486,9 @@ for b in P.get("broll", []):
 TR = .2   # split-screen transition, seconds
 
 # ---------- 4. draw each frame ----------
-cc = P.get("color_curve")   # leave it out to keep the original colour
+cc, br = P.get("color_curve"), P.get("brightness", 0)   # both empty: original colour
+if not cc and br:  # lifts the midtones by br %, keeps black and white in place
+    v = np.arange(256); c_ = 255 * (v / 255) ** (np.log(110 * (1 + br / 100) / 255) / np.log(110 / 255)); cc = {"in": v, "b": c_, "g": c_, "r": c_}
 lut = np.stack([np.interp(np.arange(256), cc["in"], cc[c]) if cc else np.arange(256) for c in "bgr"], -1).astype(np.uint8).reshape(1, 256, 3)
 face = {"x": 540, "y": 800, "split_top": 440, **P.get("face", {})}
 AX, AY = face["x"], face["y"]; DY = 960 - face["split_top"]
@@ -586,13 +627,30 @@ for i in range(int(B.get("seconds", 7) * 30)):
 e.stdin.close(); e.wait(); print("done:", sys.argv[2])
 ````
 
+## settings.json
+
+<!-- file: settings.json -->
+````json
+{
+ "asked": false,
+ "fonts": {"title": "fonts/BowlbyOne-Regular.ttf", "caption": "fonts/Commissioner.ttf"},
+ "title_size": 62,
+ "title_tilt": 1.7,
+ "highlight_color": [255, 221, 51],
+ "brightness": 0,
+ "speed": 1.2,
+ "music": {"file": "music/funshine_cc0.mp3", "start": 0, "speech_db": -19, "pause_db": -12, "fade_out_s": 0.8},
+ "sound_effects": true,
+ "opening_punch": true
+}
+````
+
 ## plan_example.json
 
 <!-- file: plan_example.json -->
 ````json
 {
  "video": "my_video.mov",
- "speed": 1.2,
  "pauses": {"threshold_db": -44, "min_s": 0.24, "keep_s": 0.085},
  "hold_end_s": 0.6,
  "segments": [
@@ -616,14 +674,7 @@ e.stdin.close(); e.wait(); print("done:", sys.argv[2])
  "broll": [
   {"from": 18.9, "to": 23.0, "clip": "broll/kitchen.mp4", "clip_start": 2.0, "center_x": 0.5}
  ],
- "face": {"x": 540, "y": 800, "split_top": 440},
- "color_curve": {
-  "in": [0, 8, 28, 48, 68, 88, 108, 128, 148, 168, 188, 208, 228, 255],
-  "b":  [10, 19, 37, 59, 84, 112, 134, 161, 182, 199, 212, 225, 238, 255],
-  "g":  [6, 15, 33, 54, 81, 109, 138, 157, 179, 198, 215, 234, 243, 255],
-  "r":  [8, 17, 35, 58, 88, 113, 144, 165, 188, 207, 223, 238, 250, 255]
- },
- "music": {"file": "music/funshine_cc0.mp3", "start": 0, "speech_db": -19, "pause_db": -12, "fade_out_s": 0.8}
+ "face": {"x": 540, "y": 800, "split_top": 440}
 }
 ````
 
