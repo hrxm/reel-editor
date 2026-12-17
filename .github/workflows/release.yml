@@ -1,0 +1,52 @@
+# Reel Editor, by Hiro from Azukr (Instagram @hrxm). Written by Claude.
+# When the skill changes on main: check, test and, only if all is fine, publish the next version.
+# To stop it: Actions tab > Release > "..." > Disable workflow.
+name: Release
+on:
+  push:
+    branches: [main]
+    paths: ["skills/reel-editor/**", ".github/**"]
+permissions: {}
+concurrency: release
+jobs:
+  test:   # cannot change anything in the repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Personal data, files and links
+        run: python3 .github/scripts/check.py
+      - name: Build the zip
+        run: cd skills && zip -qr ../reel-editor.zip reel-editor
+      - name: Install it and edit a test video
+        run: |
+          sudo apt-get update -q && sudo apt-get install -qy ffmpeg > /dev/null
+          pipx install uv
+          .github/scripts/test_render.sh reel-editor.zip
+  publish:   # only runs if the test passed
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Publish the next version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(git tag -l 'v*.*.*' | sort -V | tail -1); last=${last:-v1.0.0}
+          if git diff --quiet "$last" HEAD -- skills/reel-editor; then echo "The skill is the same as $last: nothing to publish"; exit 0; fi
+          next="${last%.*}.$(( ${last##*.} + 1 ))"
+          (cd skills && zip -qr ../reel-editor.zip reel-editor)
+          { echo "What changed:"; echo; git log --format='- %s' "$last..HEAD" -- skills/reel-editor
+            echo; echo "**Install or update:** follow the [README](https://github.com/$GITHUB_REPOSITORY#start). Your settings are kept."; } > notes.md
+          gh release create "$next" reel-editor.zip --target "$GITHUB_SHA" --title "Reel Editor ${next#v}" --notes-file notes.md --latest
+          gh release download "$next" --pattern reel-editor.zip --dir check
+          cmp reel-editor.zip check/reel-editor.zip && echo "published $next"
