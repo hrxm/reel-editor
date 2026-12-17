@@ -65,7 +65,7 @@ The skill is in [skills/reel-editor](skills/reel-editor): the [workflow](skills/
 
 ## Made by
 
-**Hiro**, from [Azukr](https://azukr.com).
+**Hiro**, from [Azukr](https://azukr.com), AI systems engineering in Tokyo.
 
 [Instagram @hrxm](https://instagram.com/hrxm) · [azukr.com](https://azukr.com)
 
