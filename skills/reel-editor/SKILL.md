@@ -1,5 +1,6 @@
 ---
 name: reel-editor
+license: MIT. Keep the LICENSE file and the credit to Hiro (@hrxm) in every copy.
 description: Edits a raw talking-head video into a finished vertical Reel. Transcribes it, picks the best lines, removes pauses and "uhh" sounds, and adds title, captions, zooms, split-screen clips and music that ducks under the voice, with all text clear of the Instagram buttons. Use it whenever the user has a raw or selfie video and wants it edited, cut, shortened, captioned, subtitled or turned into a Reel, Short or TikTok, even if they only say "edit this video" or "remove the silences". Also use it to change the look or fix the text position of a Reel made with it. Not for AI-generated video or for long horizontal films.
 ---
 

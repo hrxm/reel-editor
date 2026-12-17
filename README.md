@@ -2,7 +2,7 @@
 
 # Reel Editor for Claude Code
 
-[![Downloads](https://img.shields.io/github/downloads/hrxm/reel-editor/total?label=downloads&color=10312b)](https://github.com/hrxm/reel-editor/releases/latest) [![Stars](https://img.shields.io/github/stars/hrxm/reel-editor?color=ffdd33)](https://github.com/hrxm/reel-editor/stargazers)
+[![Downloads](https://img.shields.io/github/downloads/hrxm/reel-editor/total?label=downloads&color=10312b)](https://github.com/hrxm/reel-editor/releases/latest) [![Stars](https://img.shields.io/github/stars/hrxm/reel-editor?color=ffdd33)](https://github.com/hrxm/reel-editor/stargazers) [![License: MIT](https://img.shields.io/badge/license-MIT-10312b)](LICENSE)
 
 Record yourself talking. Claude turns it into a finished vertical Reel, on your own computer.
 
@@ -62,6 +62,16 @@ The skill is in [skills/reel-editor](skills/reel-editor): the [workflow](skills/
 - **Changing the look:** say "change my settings" at any time, or ask for something different in just one video.
 - **Text position** is measured for Instagram Reels. TikTok and YouTube Shorts are not measured yet; Claude asks where you post.
 - **Music and fonts** in the kit are free to use. The details are in [Rights](skills/reel-editor/references/rights.md).
+
+## License
+
+Free to use, change and share, at work too, under the [MIT License](LICENSE). Please keep the credit: **Reel Editor by Hiro ([@hrxm](https://instagram.com/hrxm))**. The Reels you make are yours.
+
+The fonts, the music and the tools it installs have their own licenses.
+
+## Thanks to
+
+[FFmpeg](https://ffmpeg.org), [faster-whisper](https://github.com/SYSTRAN/faster-whisper), [OpenCV](https://opencv.org), [Google Fonts](https://fonts.google.com), Kevin MacLeod for the music, and the authors of [social-media-skills](https://github.com/social-media-skills/skills) and [advertising-skills](https://github.com/mbfinotti/advertising-skills), whose ideas on hooks helped shape the story test.
 
 ## Made by
 
