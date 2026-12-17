@@ -71,7 +71,7 @@ The fonts, the music and the tools it installs have their own licenses.
 
 ## Thanks to
 
-[FFmpeg](https://ffmpeg.org), [faster-whisper](https://github.com/SYSTRAN/faster-whisper), [OpenCV](https://opencv.org), [Google Fonts](https://fonts.google.com), Kevin MacLeod for the music, and the authors of [social-media-skills](https://github.com/social-media-skills/skills) and [advertising-skills](https://github.com/mbfinotti/advertising-skills), whose ideas on hooks helped shape the story test.
+[FFmpeg](https://ffmpeg.org), [faster-whisper](https://github.com/SYSTRAN/faster-whisper), [OpenCV](https://opencv.org), [Google Fonts](https://fonts.google.com) and the authors of [social-media-skills](https://github.com/social-media-skills/skills) and [advertising-skills](https://github.com/mbfinotti/advertising-skills), whose ideas on hooks helped shape the story test.
 
 ## Made by
 
