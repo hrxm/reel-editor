@@ -1,0 +1,27 @@
+{
+ "video": "my_video.mov",
+ "pauses": {"threshold_db": -44, "min_s": 0.24, "keep_s": 0.085},
+ "hold_end_s": 0.6,
+ "segments": [
+  {"from": 0.4, "to": 9.2, "says": "Quick question: if you are from Italy, you can cook, right?"},
+  {"from": 14.1, "to": 18.6, "says": "I get this one aaall the"},
+  {"from": 18.9, "to": 27.3, "crossfade": true, "says": "all the time, and my kitchen is a disaster"},
+  {"from": 41.0, "to": 49.5, "says": "So tell me yours in the comments"},
+  {"from": 49.8, "to": 51.2, "no_trim": true, "says": "Thank you!"}
+ ],
+ "titles": [
+  {"from": 0.4, "text": "“YOU ARE ITALIAN?\nTHEN COOK FOR US!”"},
+  {"from": 41.0, "text": "TELL ME YOURS\nIN THE COMMENTS"}
+ ],
+ "captions": [
+  [0.4, "Quick question:"],
+  [1.6, "if you are from Italy,"],
+  [3.4, "you can"],
+  [4.0, "COOK", "highlight"]
+ ],
+ "zooms": [[0.4, 1.0, 1.04], [14.1, 1.12, 1.16], [41.0, 1.0, 1.05]],
+ "broll": [
+  {"from": 18.9, "to": 23.0, "clip": "broll/kitchen.mp4", "clip_start": 2.0, "center_x": 0.5}
+ ],
+ "face": {"x": 540, "y": 800, "split_top": 440}
+}

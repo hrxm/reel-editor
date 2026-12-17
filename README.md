@@ -2,12 +2,15 @@
 
 # Reel Editor for Claude Code
 
+[![Downloads](https://img.shields.io/github/downloads/hrxm/reel-editor/total?label=downloads&color=10312b)](https://github.com/hrxm/reel-editor/releases/latest) [![Stars](https://img.shields.io/github/stars/hrxm/reel-editor?color=ffdd33)](https://github.com/hrxm/reel-editor/stargazers)
+
 Record yourself talking. Claude turns it into a finished vertical Reel, on your own computer.
 
 | You give | You get |
 |---|---|
 | One raw selfie video, with pauses, "uhh" and repeated ideas | The best lines in a clear order, with no dead air |
 | | Title, captions, zooms and split-screen clips |
+| | Text placed clear of the Instagram buttons |
 | | Clean voice, with music that gets quieter when you speak |
 
 The look is yours: on the first run Claude asks about fonts, colours, brightness, pace and music, shows you examples, and remembers your answers.
@@ -36,6 +39,11 @@ Show me the script you chose and some test stills before the full render.
 
 The first run downloads about 2 GB. After that, there is nothing to pay for besides your Claude plan.
 
+### Other ways to install
+
+- **By hand:** download [reel-editor.zip](https://github.com/hrxm/reel-editor/releases/latest/download/reel-editor.zip) and unpack it in `~/.claude/skills`.
+- **With the [skills](https://www.skills.sh) tool:** `npx skills add hrxm/reel-editor`
+
 ## How it works
 
 ```mermaid
@@ -44,14 +52,15 @@ flowchart LR
   G -->|fix| C
 ```
 
-Everything is in one file, [REEL_EDITOR.md](REEL_EDITOR.md): setup, workflow, scripts and the full [style guide](REEL_EDITOR.md#style-guide), with the exact numbers for pauses, fonts, positions, zooms and sound.
+The skill is in [skills/reel-editor](skills/reel-editor): the [workflow](skills/reel-editor/SKILL.md), the [style guide](skills/reel-editor/references/style-guide.md), the [safe areas](skills/reel-editor/references/safe-areas.md) and the scripts.
 
 ## Good to know
 
 - **Works on** macOS, Windows and Linux. The full test was done on Linux, so if something fails on your system, paste the error into Claude Code.
 - **Privacy:** the video stays on your computer. The transcript and the test stills are sent to Claude.
 - **Changing the look:** say "change my settings" at any time, or ask for something different in just one video.
-- **Music and fonts** in the kit are free to use. The details are in [Rights](REEL_EDITOR.md#rights).
+- **Text position** is measured for Instagram Reels. TikTok and YouTube Shorts are not measured yet; Claude asks where you post.
+- **Music and fonts** in the kit are free to use. The details are in [Rights](skills/reel-editor/references/rights.md).
 
 ## Made by
 
@@ -59,4 +68,4 @@ Everything is in one file, [REEL_EDITOR.md](REEL_EDITOR.md): setup, workflow, sc
 
 [Instagram @hrxm](https://instagram.com/hrxm) · [azukr.com](https://azukr.com)
 
-Made a Reel with it? Tag [@hrxm](https://instagram.com/hrxm), I would love to see it.
+Made a Reel with it? Tag [@hrxm](https://instagram.com/hrxm), I would love to see it. If it helped you, a star on this page helps other people find it.

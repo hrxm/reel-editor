@@ -1,0 +1,32 @@
+{
+ "seconds": 7,
+ "lines": [
+  {
+   "text": "Italian = chef?",
+   "font": "fonts/PatrickHand-Regular.ttf",
+   "size": 110,
+   "y": 330,
+   "color": [255, 255, 255],
+   "start": 0.1,
+   "write_s": 0.9
+  },
+  {
+   "text": "イタリア人 ＝ シェフ？",
+   "font": "fonts/YuseiMagic-Regular.ttf",
+   "size": 80,
+   "y": 520,
+   "color": [178, 226, 250],
+   "start": 1.0,
+   "write_s": 0.9
+  },
+  {
+   "text": "itariajin = shefu?",
+   "font": "fonts/PatrickHand-Regular.ttf",
+   "size": 66,
+   "y": 650,
+   "color": [250, 225, 150],
+   "start": 1.8,
+   "write_s": 0.7
+  }
+ ]
+}
