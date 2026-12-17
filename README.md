@@ -2,7 +2,7 @@
 
 # Reel Editor for Claude Code
 
-[![Downloads](https://img.shields.io/github/downloads/hrxm/reel-editor/total?label=downloads&color=10312b)](https://github.com/hrxm/reel-editor/releases/latest) [![Stars](https://img.shields.io/github/stars/hrxm/reel-editor?color=ffdd33)](https://github.com/hrxm/reel-editor/stargazers)
+[![Stars](https://img.shields.io/github/stars/hrxm/reel-editor?color=ffdd33)](https://github.com/hrxm/reel-editor/stargazers)
 
 Record yourself talking. Claude turns it into a finished vertical Reel, on your own computer.
 
@@ -41,7 +41,7 @@ The first run downloads about 2 GB. After that, there is nothing to pay for besi
 
 ### Other ways to install
 
-- **By hand:** download [reel-editor.zip](https://github.com/hrxm/reel-editor/releases/latest/download/reel-editor.zip) and unpack it in `~/.claude/skills`.
+- **By hand:** click **Code → Download ZIP** on this page and copy the folder `skills/reel-editor` to `~/.claude/skills`.
 - **With the [skills](https://www.skills.sh) tool:** `npx skills add hrxm/reel-editor`
 
 ## How it works
