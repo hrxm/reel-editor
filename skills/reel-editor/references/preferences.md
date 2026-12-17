@@ -11,7 +11,7 @@ The look belongs to the user. The first time they use the kit, or when they say 
 | Highlight colour? | yellow · white · their brand colour | `highlight_color` |
 | Brightness? | original: 0 · a little: 10 · clearly brighter: 20 | `brightness` |
 | Pace? | natural: 1.1 · lively: 1.2 · fast: 1.3 | `speed` |
-| Music? | the kit's track · their own file · none | `music` |
+| Music? | the kit's example track · their own file · another free track you find ([rights](rights.md)) · none | `music` |
 | Sound effects and opening punch? | yes · no | `sound_effects`, `opening_punch` |
 
 For fonts, colour and brightness, words are not enough: render the same test still with each option and let them choose by looking.

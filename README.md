@@ -61,7 +61,8 @@ The skill is in [skills/reel-editor](skills/reel-editor): the [workflow](skills/
 - **Privacy:** the video stays on your computer. The transcript and the test stills are sent to Claude.
 - **Changing the look:** say "change my settings" at any time, or ask for something different in just one video.
 - **Text position** is measured for Instagram Reels. TikTok and YouTube Shorts are not measured yet; Claude asks where you post.
-- **Music and fonts** in the kit are free to use. The details are in [Rights](skills/reel-editor/references/rights.md).
+- **Music:** the kit comes with one example track, "Funshine" by Kevin MacLeod, free to use (CC0). It is only the default. Use your own file, ask Claude to find another free track, or have no music, for every Reel or just one.
+- **Fonts** in the kit are free to use too. The details are in [Rights](skills/reel-editor/references/rights.md).
 
 ## License
 
