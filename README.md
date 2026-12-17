@@ -6,6 +6,11 @@
 
 Record yourself talking. Claude turns it into a finished vertical Reel, on your own computer.
 
+> [!TIP]
+> **New to GitHub? Press ⭐ Star at the top of this page.** It is like a "like" that also saves the page in your list. It shows other people that the project is useful, helps them find it, and helps me a lot. All you need is a free GitHub account.
+>
+> **Made a Reel with it? Show me!** Tag [@hrxm](https://instagram.com/hrxm) on Instagram. I would love to see how you use it.
+
 | You give | You get |
 |---|---|
 | One raw selfie video, with pauses, "uhh" and repeated ideas | The best lines in a clear order, with no dead air |
@@ -80,4 +85,4 @@ The fonts, the music and the tools it installs have their own licenses.
 
 [Instagram @hrxm](https://instagram.com/hrxm) · [azukr.com](https://azukr.com)
 
-Made a Reel with it? Tag [@hrxm](https://instagram.com/hrxm), I would love to see it. If it helped you, a star on this page helps other people find it.
+Your Reel is ready? Leave a ⭐ and tag [@hrxm](https://instagram.com/hrxm).
