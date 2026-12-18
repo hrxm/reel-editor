@@ -1,5 +1,5 @@
 > [!IMPORTANT]
-> ## ⭐ Press Star, right above this box
+> ## ⭐ Press Star at the top of this page
 > **New to GitHub?** A star is like a "like" that also saves this page in your list. It shows people the project is useful, helps them find it, and helps me a lot. You only need a free GitHub account.
 >
 > **📲 Made a Reel with it? Show me!** Tag [@hrxm](https://instagram.com/hrxm) on Instagram. I would love to see how you use it.
