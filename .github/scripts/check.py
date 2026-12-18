@@ -11,7 +11,7 @@ name = lambda f: f.relative_to(ROOT).as_posix()
 for f in files:
     if f.is_symlink() or (f.suffix not in {".md", ".py", ".json"} and f.name != "LICENSE"): bad.append(f"{name(f)}: this kind of file is not expected in the kit")
     if f.stat().st_size > 100_000: bad.append(f"{name(f)}: bigger than 100 KB")
-for must in ("SKILL.md", "LICENSE", "assets/settings.json", "scripts/setup_assets.py", "scripts/transcribe.py", "scripts/edit_reel.py", "scripts/check_video.py"):
+for must in ("SKILL.md", "LICENSE", "assets/settings.json", "scripts/setup_assets.py", "scripts/transcribe.py", "scripts/edit_reel.py", "scripts/check_video.py", "scripts/check_words.py"):
     if not (KIT / must).is_file(): bad.append(f"{must}: missing")
 
 # 2. no personal data

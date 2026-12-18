@@ -9,6 +9,8 @@ Show the list to the user and wait for a yes before installing.
 
 On a Mac without [Homebrew](https://brew.sh), ask the user to install it first: it asks for their password, so they must run it in their own Terminal. After installing, open a new shell and check `ffmpeg -version` and `uv --version`.
 
+**Claude chat with a connected computer** (not Claude Code): each command on the computer stops after about 3 minutes, so transcription and render cannot run there. Copy the video once to Claude's own workspace, do all the work there, and copy the finished files back.
+
 After that, run `setup_assets.py`, then `check_video.py` on the user's video. If it prints the size and the loudness, everything works. The first transcription also downloads the speech model, about 1.6 GB.
 
 ## Optional writing skills

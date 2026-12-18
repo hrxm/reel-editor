@@ -1,6 +1,6 @@
 {
  "video": "my_video.mov",
- "pauses": {"threshold_db": -44, "min_s": 0.24, "keep_s": 0.085},
+ "pauses": {"threshold_db": -44},
  "hold_end_s": 0.6,
  "segments": [
   {"from": 0.4, "to": 9.2, "says": "Quick question: if you are from Italy, you can cook, right?"},

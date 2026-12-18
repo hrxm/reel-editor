@@ -6,7 +6,7 @@ description: Edits a raw talking-head video into a finished vertical Reel. Trans
 
 # Reel Editor
 
-Turn a raw selfie video into a Reel that people watch to the end. Two things matter most: the story must make sense on its own, and nothing may look or sound broken. The scripts do the technical work; your job is to choose the lines, write the plan and check the result.
+Turn a raw selfie video into a Reel that people watch to the end. Two things matter most: the story must make sense on its own, and nothing may look or sound broken. A cut syllable is the worst mistake: a slightly longer pause is fine, an eaten word is not. The scripts do the technical work; your job is to choose the lines, write the plan and check the result.
 
 By Hiro, from [Azukr](https://azukr.com) · [Instagram @hrxm](https://instagram.com/hrxm) · [GitHub](https://github.com/hrxm/reel-editor)
 
@@ -22,12 +22,13 @@ Run `uv run KIT/scripts/setup_assets.py` (`KIT` is the folder of this file). It 
 
 ### 1. Ask and measure
 
+- If `~/.reel-editor/style.md` exists, or the user gives you a style file, read it first. It is their own approved style: follow it, and do not ask again what it already answers. Save a file they give you there, so the next video finds it.
 - First video ever (`~/.reel-editor/settings.json` has `"asked": false`): do the questions in [references/preferences.md](references/preferences.md), then set it to `true`.
 - Every video: ask in one short message where it will be posted and if the saved look is still fine. Instagram Reels is the default. For another app, read [references/safe-areas.md](references/safe-areas.md): its buttons are in other places and were not measured yet.
 
 `uv run KIT/scripts/check_video.py VIDEO`
 
-It gives the face position and the pause threshold for the plan. If it warns about HDR or a horizontal video, tell the user before going on.
+It gives the face position, the pause threshold and, when the face is low, a caption position above the head. If it warns about HDR or a horizontal video, tell the user before going on.
 
 If the user has a version they edited by hand, study it first and copy its style: compare length and speed, colour, title and caption position, font, shadow.
 
@@ -37,6 +38,8 @@ If the user has a version they edited by hand, study it first and copy its style
 
 - Prints each word with its time, and a list of suspicious gaps.
 - Speech recognition gets names, slang and foreign words wrong. Never paste it straight into the captions: fix it from the context, and ask the user when unsure.
+- It also drops a sentence that was said twice (a second take). For each long gap in the list, cut that piece out with ffmpeg and transcribe it alone: that is where repeated takes hide.
+- Its word end times are early, often by 0.1 to 0.3 s. Never use them as a cut point.
 
 ### 3. Choose the lines
 
@@ -45,9 +48,15 @@ Target order: **hook → why I am talking about this → context in one sentence
 - Cut: the same idea said twice, the second example of the same list, loose "so, anyway".
 - Segments may be used out of order if the story gets better.
 - The story decides the length. Do not cut something important to reach a round number.
-- Cut where there is silence or a clear drop in volume, never in the middle of a word.
+- Cut only at a silence you measured, never in the middle of a word. A segment `to` goes at least 0.15 s after the recognised end of its last word, where the volume really drops; a `from` goes before the first sound of the word. When unsure, leave more.
 
-**Hook.** Write about ten options and compare: does it stop the scroll, is it specific, does the video deliver it, can it be read in 3 seconds? A quote that the viewer will agree or disagree with works well as the title. It must work without sound.
+**The first 3 seconds decide if people stay.** Put most of your effort there, in words and in picture.
+
+**Hook.** Write about ten options and compare: does it stop the scroll, is it specific, does the video deliver it, can it be read in 3 seconds? A quote that the viewer will agree or disagree with works well as the title. It must work without sound. Show the user the best 3 or 4 as stills and let them choose.
+
+**Pictures, together with the script.** Viewers need to see what is said. For each concept (a person, a place, an event, a number), plan a clip, an image or a written card at that moment. Make one list (time, what, suggested source, file name) and ask the user for all their own photos in one message, right after the script is approved. Photos of real people come from the user, not from you.
+
+**Foreign words.** When the speaker says a word in another language (or a name in another script), it also appears written on screen at that moment, with its meaning. Before the render, check every such word in the transcript against the plan.
 
 ### 4. Story test
 
@@ -70,8 +79,8 @@ Show the chosen script to the user before rendering.
 | Setting | Value | Meaning |
 |---|---|---|
 | `threshold_db` | about -44, from `check_video.py` | below this it counts as silence |
-| `min_s` | 0.24 | shorter pauses stay, so speech still breathes |
-| `keep_s` | 0.085 | air left on each side of the cut |
+| `min_s` | 0.24 (0.35 when the threshold is above -55) | shorter pauses stay, so speech still breathes |
+| `keep_s` | 0.085 (0.13 when the threshold is above -55) | air left on each side of the cut; a high threshold needs more, or soft endings (s, t, ch, d) get cut |
 | `speed` | 1.2 | after removing pauses, 1.3 feels rushed |
 
 **Filler sounds** ("uhh", "ééé") are usually missing from the transcript, so look for them:
@@ -100,6 +109,8 @@ The example is short on purpose; the full list of fields:
 | `face` | `x`, `y`: point that the zoom keeps still; `split_top`: first row shown in split screen |
 | `hold_end_s` | holds the last frame |
 
+To place something at the right moment of the finished Reel (a board line, a card), get the final time of a raw time: `uv run KIT/scripts/edit_reel.py plan_v1.json - --times 12.5 40.1`
+
 Look settings can also go in the plan, only for that video: see [references/style-guide.md](references/style-guide.md#settings).
 
 ### 7. Test stills
@@ -114,11 +125,16 @@ These times are of the **final** video. `--guides` paints the area of the app's 
 - [ ] In split screen, the whole face is visible and the subject of the clip is not cut off
 - [ ] The old title is not showing during a split-screen transition
 
+Then render only the opening, `uv run KIT/scripts/edit_reel.py plan_v1.json opening_v1.mp4 --until 3`, and get the user's yes on it before the full render. It is cheap and it is the part that matters most.
+
 ### 8. Render and check
 
 `uv run KIT/scripts/edit_reel.py plan_v1.json reel_v1.mp4`
 
-- [ ] Transcribe the result: no word missing, no leftover "uhh"
+It also writes `reel_v1.srt` (captions from the plan) and `reel_v1_cuts.json`.
+
+- [ ] Find cut words: `uv run KIT/scripts/check_words.py reel_v1_cuts.json VIDEO_words.json`. Fix every word it lists before you show the video: move the segment edge to the silence, or raise `pauses.keep_s`.
+- [ ] Transcribe the result (`transcribe.py reel_v1.mp4`) and run `check_words.py` again with `reel_v1_words.json` as the third file: it lists missing words and words that got shorter. No leftover "uhh" either.
 - [ ] Look at one frame every 2 seconds
 - [ ] Give the user the exact seconds of the riskiest cuts, and ask them to listen there with headphones
 

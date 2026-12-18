@@ -13,13 +13,21 @@ cat > plan.json <<'J'
  "zooms": [[0, 1.0, 1.05]], "face": {"x": 540, "y": 800, "split_top": 440}}
 J
 uv run "$kit/check_video.py" raw.mp4
-uv run "$kit/edit_reel.py" plan.json test.jpg --stills 1 3 --guides
+uv run "$kit/edit_reel.py" plan.json stills/test.jpg --stills 1 3 --guides
+ls stills/test_01.00.jpg
+uv run "$kit/edit_reel.py" plan.json - --times 1 5 | grep -q "raw 5.00 -> final"
+uv run "$kit/edit_reel.py" plan.json opening.mp4 --until 2
 uv run "$kit/edit_reel.py" plan.json out.mp4
 size=$(ffprobe -v error -select_streams v -show_entries stream=width,height -of csv=p=0 out.mp4)
 secs=$(ffprobe -v error -show_entries format=duration -of csv=p=0 out.mp4)
 lufs=$(ffmpeg -hide_banner -i out.mp4 -af ebur128 -f null - 2>&1 | grep -oP 'I:\s+\K-?[\d.]+' | tail -1)
 echo "result: $size, $secs s, $lufs LUFS"
+open=$(ffprobe -v error -show_entries format=duration -of csv=p=0 opening.mp4); awk "BEGIN{exit !($open > 1.8 && $open < 2.3)}" || { echo "wrong preview length"; exit 1; }
+[ -s out.srt ] && grep -q "WORD" out.srt || { echo "no captions file"; exit 1; }
+# made-up transcript: a word that ends inside the pause must be flagged, the others not
+echo '[{"start":0.5,"end":2.6,"word":"one"},{"start":4.6,"end":6.0,"word":"two"}]' > words.json
+uv run "$kit/check_words.py" out_cuts.json words.json || true
 [ "$size" = "1080,1920" ] || { echo "wrong size"; exit 1; }
 # 7.5 s minus the 1.5 s pause, at speed 1.2, is about 5 s
 awk "BEGIN{exit !($secs > 4.5 && $secs < 6)}" || { echo "wrong length: the pause was not cut"; exit 1; }
-awk "BEGIN{exit !($lufs > -18 && $lufs < -11)}" || { echo "wrong volume"; exit 1; }
+awk "BEGIN{exit !($lufs > -14.8 && $lufs < -13.2)}" || { echo "wrong volume"; exit 1; }

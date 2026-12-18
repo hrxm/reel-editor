@@ -13,8 +13,8 @@
  "music": {
   "file": "music/funshine_cc0.mp3",
   "start": 0,
-  "speech_db": -19,
-  "pause_db": -12,
+  "speech_db": -26,
+  "pause_db": -19,
   "fade_out_s": 0.8
  },
  "sound_effects": true,

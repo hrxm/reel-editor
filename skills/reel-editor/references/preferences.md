@@ -12,6 +12,7 @@ The look belongs to the user. The first time they use the kit, or when they say 
 | Brightness? | original: 0 · a little: 10 · clearly brighter: 20 | `brightness` |
 | Pace? | natural: 1.1 · lively: 1.2 · fast: 1.3 | `speed` |
 | Music? | the kit's example track · their own file · another free track you find ([rights](rights.md)) · none | `music` |
+| Music volume? | soft: -26 / -19 · louder: -19 / -12 (under speech / in pauses) | `music.speech_db`, `music.pause_db` |
 | Sound effects and opening punch? | yes · no | `sound_effects`, `opening_punch` |
 
 For fonts, colour and brightness, words are not enough: render the same test still with each option and let them choose by looking.

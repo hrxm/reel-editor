@@ -7,6 +7,8 @@
 #   uv run edit_reel.py plan.json out.mp4                     full render
 #   uv run edit_reel.py plan.json test.jpg --stills 3 10 22   test images only (times of the FINAL video)
 #   add --guides to the stills to see the app buttons' area in red
+#   uv run edit_reel.py plan.json preview.mp4 --until 3       renders only the first 3 seconds (to approve the opening)
+#   uv run edit_reel.py plan.json - --times 12.5 40.1         prints the final time of raw times (to sync boards and cards)
 import json, os, subprocess, sys, tempfile
 import cv2, numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -15,8 +17,14 @@ FIT = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}"   # any
 KIT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 USER = os.path.join(os.path.expanduser("~"), ".reel-editor")   # fonts, music and saved preferences; survives updates of the skill
 plan_path, out = sys.argv[1], sys.argv[2]
-GUIDES = "--guides" in sys.argv; args = [x for x in sys.argv if x != "--guides"]
-shots = [float(x) for x in args[4:]] if "--stills" in args else None
+def opt(name):  # numbers after --name, or None
+    if name not in sys.argv: return None
+    v = []
+    for x in sys.argv[sys.argv.index(name) + 1:]:
+        if x.startswith("--"): break
+        v.append(float(x))
+    return v
+GUIDES = "--guides" in sys.argv; shots, TIMES, UNTIL = opt("--stills"), opt("--times"), opt("--until")
 P = json.load(open(plan_path, encoding="utf-8")); cfg = os.path.join(USER, "settings.json")
 if os.path.exists(cfg):  # user's saved preferences; the plan wins
     S = json.load(open(cfg, encoding="utf-8"))
@@ -35,7 +43,9 @@ pcm = run(["ffmpeg", "-v", "error", "-i", SRC, "-vn", "-ac", "1", "-ar", str(SR)
 audio = np.frombuffer(pcm, np.int16).astype(np.float32) / 32768
 hop = SR // 100; n = len(audio) // hop
 db = 20 * np.log10(np.sqrt((audio[:n * hop].reshape(-1, hop) ** 2).mean(1)) + 1e-6)
-pa = {"threshold_db": -44, "min_s": .24, "keep_s": .085, **P.get("pauses", {})}; quiet = db < pa["threshold_db"]; keep = []
+th = P.get("pauses", {}).get("threshold_db", -44); soft = th > -55   # a high threshold eats soft endings (s, t, ch, d): leave more air
+pa = {"threshold_db": th, "min_s": .35 if soft else .24, "keep_s": .13 if soft else .085, **P.get("pauses", {})}; quiet = db < pa["threshold_db"]; keep = []
+FLOOR = float(np.percentile(db, 10))
 for t in P["segments"]:
     a, b = t["from"], t["to"]; i, cur = int(a * 100), a
     while i < int(b * 100):
@@ -65,11 +75,24 @@ def to_raw(o):  # final time -> raw time
 HOLD = P.get("hold_end_s", 0)   # holds the last frame
 DUR = sum(b - a for a, b in keep) / SPEED + HOLD; NF = int(DUR * FPS)
 print(f"{len(keep)} pieces, final length {DUR:.1f}s")
+if not shots and TIMES is None and out != "-":   # the cuts, for check_words.py
+    json.dump({"video": SRC, "speed": SPEED, "keep": keep, "threshold_db": pa["threshold_db"]}, open(out.rsplit(".", 1)[0] + "_cuts.json", "w"), indent=0)
+if TIMES is not None:
+    for t in TIMES: print(f"raw {t:.2f} -> final {to_out(t):.2f}")
+    sys.exit()
+if UNTIL: DUR = min(DUR, UNTIL[0]); NF = int(DUR * FPS); print(f"preview: first {DUR:.1f}s only")
 
 # ---------- 2. text ----------
 DEF = {"title": "fonts/BowlbyOne-Regular.ttf", "caption": "fonts/Commissioner.ttf"}
-def font(name, size):
-    f = ImageFont.truetype(path(P.get("fonts", {}).get(name, DEF[name])), size)
+CJK = lambda t: any("\u3040" <= ch <= "\u9fff" or "\uff00" <= ch <= "\uffef" for ch in t)
+def has_cjk(file):  # does this font draw Japanese? (a missing letter looks like the empty box)
+    f = ImageFont.truetype(file, 40)
+    def ink(ch): im = Image.new("L", (64, 64)); ImageDraw.Draw(im).text((8, 4), ch, font=f, fill=255); return im.tobytes()
+    return ink("漢") != ink("\uffff") and ink("あ") != ink("\uffff")
+def font(name, size, text=""):
+    file = path(P.get("fonts", {}).get(name, DEF[name]))
+    if CJK(text) and not has_cjk(file): file = path("fonts/NotoSansJP.ttf")   # Japanese inside a caption: use a font that has it
+    f = ImageFont.truetype(file, size)
     try:  # variable font: uses the weight set in the plan
         f.set_variation_by_axes([min(a["maximum"], P.get("caption_weight", 740)) if b"eight" in a["name"] else a["default"] for a in f.get_variation_axes()])
     except OSError: pass
@@ -114,7 +137,7 @@ def wrap(t, f, width):  # one line if it fits, else the most even split in two
     return "\n".join(min((cut(i) for i in range(1, len(ws))), key=lambda p: max(map(f.getlength, p))))
 def fit(text, name, size, y, **k):  # shrinks the text until it fits the safe width
     while True:
-        im = text_img(text, font(name, size), **k)
+        im = text_img(text, font(name, size, text), **k)
         if max(-im[2][0], im[2][2]) <= half(y) + 2 or size < 30: return im, size
         size -= 2
 def place(im, y):  # moves the text up or down until it is inside the safe height
@@ -127,7 +150,7 @@ for t in P.get("titles", []):
     titles.append((to_out(t["from"]), im, place(im, TIT_Y)))
 fl = font("caption", P.get("caption_size", 66)); caps = []
 for s, t, *k in P.get("captions", []):
-    big = bool(k and k[0] == "highlight"); t = t if big else wrap(t, fl, 2 * half(CAP_Y)); size = P.get("highlight_size", 150) if big else P.get("caption_size", 66)
+    big = bool(k and k[0] == "highlight"); t = t if big else wrap(t, font("caption", P.get("caption_size", 66), t), 2 * half(CAP_Y)); size = P.get("highlight_size", 150) if big else P.get("caption_size", 66)
     im, z = fit(t, "title" if big else "caption", size, CAP_Y, fill=YEL if big else (255, 255, 255), rot=4 if big else 0)
     if not big and z < size * .9: print(f"NOTE: caption too long, split it: {t!r}")
     caps.append([to_out(s), im, big, place(im, CAP_Y), 985 - im[2][1]])   # last value: just below the split-screen line
@@ -175,7 +198,9 @@ def frame(src, o):
     act = [x for x in caps if o >= x[0] - 1e-3]
     if act:
         t0, img, big, y, y_split = act[-1]
-        if img[1].shape[1] > 90: paste(fr, img, W / 2, y * (1 - s) + y_split * s, pop((o - t0) / .22) if big else 1)
+        yy = y * (1 - s) + y_split * s; b = img[2]
+        room = min(half(yy) / max(-b[0], b[2], 1), (yy - SA["top"]) / max(-b[1], 1), (SA["bottom"] - yy) / max(b[3], 1))   # the bounce never leaves the safe area
+        if img[1].shape[1] > 90: paste(fr, img, W / 2, yy, min(pop((o - t0) / .22), max(room, 1)) if big else 1)
     return fr
 
 tmp = tempfile.mkdtemp(); vid = os.path.join(tmp, "v.mp4")
@@ -186,7 +211,9 @@ if shots:
         if GUIDES:
             m = np.ones((H, W), bool); m[SA["top"]:SA["bottom"], SA["left"]:SA["right"]] = False; m[SA["buttons_from"]:SA["bottom"], SA["buttons_left"]:] = True
             fr[m] = (fr[m] * .55 + np.array([40, 40, 225]) * .45).astype(np.uint8)
-        cv2.imwrite(f"{out.rsplit('.', 1)[0]}_{s:05.2f}.jpg", fr)
+        name = f"{out.rsplit('.', 1)[0]}_{s:05.2f}.jpg"; os.makedirs(os.path.dirname(os.path.abspath(name)), exist_ok=True)
+        if not cv2.imwrite(name, fr): sys.exit(f"Could not save {name}")
+        print("still:", name)
     sys.exit()
 def open_at(q):  # decoder starting at raw frame q
     return subprocess.Popen(["ffmpeg", "-v", "error", "-ss", f"{q / FPS:.4f}", "-i", SRC, "-vf", f"fps={FPS},{FIT},format=bgr24", "-f", "rawvideo", "-"],
@@ -220,10 +247,14 @@ for k_, (a, b) in enumerate(keep):
     prev_end = b; parts.append(p)
 voice = os.path.join(tmp, "voice.raw"); np.concatenate(parts).astype(np.float32).tofile(voice)
 filters = run(["ffmpeg", "-hide_banner", "-filters"], capture_output=True, text=True).stdout
-tempo = f"rubberband=tempo={SPEED}" if " rubberband " in filters else f"atempo={SPEED}"
+tempo = f"rubberband=tempo={SPEED}:pitchq=quality:formant=preserved:window=standard:transients=mixed:detector=soft" if " rubberband " in filters else f"atempo={SPEED}"
+vo = {"denoise": "auto", **P.get("voice", {})}
+dn = vo["denoise"] is True or (vo["denoise"] == "auto" and FLOOR > -80)   # a clean or gated mic sounds strange after noise reduction
+chain = "highpass=f=70," + ("afftdn=nr=8:nf=-50," if dn else "") + tempo + ",acompressor=threshold=-24dB:ratio=2.5:attack=15:release=200:makeup=3"
+print("voice:", "noise reduction on" if dn else "no noise reduction (quiet room)")
 voice2 = os.path.join(tmp, "voice.f32")
-run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", voice, "-af", f"highpass=f=75,afftdn=nr=8:nf=-50,{tempo},acompressor=threshold=-28dB:ratio=3:attack=8:release=120:makeup=4", "-ar", str(SR), "-f", "f32le", voice2])
-mix = np.fromfile(voice2, np.float32).copy(); q = int(.1 * SR); mix[-q:] *= np.linspace(1, 0, q); mix = np.pad(mix, (0, int((HOLD + .1) * SR))).astype(np.float32); rng = np.random.default_rng(1)
+run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", voice, "-af", chain, "-ar", str(SR), "-f", "f32le", voice2])
+mix = np.fromfile(voice2, np.float32)[:int(DUR * SR) + 1].copy() if UNTIL else np.fromfile(voice2, np.float32).copy(); q = int(.1 * SR); mix[-q:] *= np.linspace(1, 0, q); mix = np.pad(mix, (0, int((HOLD + .1) * SR))).astype(np.float32); rng = np.random.default_rng(1)
 def add(t, s, g):
     i = int(t * SR); e = min(i + len(s), len(mix)); mix[i:e] += s[:e - i] * g
 if P.get("sound_effects", True):
@@ -236,19 +267,37 @@ if P.get("sound_effects", True):
 mu = P.get("music")
 if mu:  # background music: ducks by itself while there is speech
     m_ = run(["ffmpeg", "-v", "error", "-ss", str(mu.get("start", 0)), "-t", str(len(mix) / SR), "-i", path(mu["file"]), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"], capture_output=True).stdout
-    m_ = np.frombuffer(m_, np.float32)[:len(mix)].copy(); m_ = np.pad(m_, (0, len(mix) - len(m_)))
+    m_ = np.frombuffer(m_, np.float32).copy()
+    if 0 < len(m_) < len(mix):   # track shorter than the video: loop it with a 1 s crossfade instead of stopping
+        print("NOTE: the music is shorter than the video, so it loops")
+        xf = min(SR, len(m_) // 4); r_ = np.linspace(0, 1, xf); out_ = m_.copy()
+        while len(out_) < len(mix): out_ = np.concatenate([out_[:-xf], out_[-xf:] * (1 - r_) + m_[:xf] * r_, m_[xf:]])
+        m_ = out_
+    m_ = np.pad(m_[:len(mix)], (0, max(0, len(mix) - len(m_))))
     voice_rms = np.sqrt((mix ** 2).mean()); m_ *= voice_rms / (np.sqrt((m_ ** 2).mean()) + 1e-9)
     h_ = SR // 50; nb = len(mix) // h_ + 1; env = np.array([np.sqrt((mix[i * h_:(i + 1) * h_] ** 2).mean()) if i * h_ < len(mix) else 0 for i in range(nb)])
     speech = np.array([env[max(0, i - 8):i + 18].max() > voice_rms * .25 for i in range(nb)]).astype(float)   # holds between words
     speech = np.convolve(np.pad(speech, 12, "edge"), np.ones(25) / 25, "valid")
-    g_db = np.interp(np.arange(len(mix)) / h_, np.arange(nb), mu.get("pause_db", -12) + (mu.get("speech_db", -19) - mu.get("pause_db", -12)) * speech)
+    g_db = np.interp(np.arange(len(mix)) / h_, np.arange(nb), mu.get("pause_db", -19) + (mu.get("speech_db", -26) - mu.get("pause_db", -19)) * speech)
     m_ *= 10 ** (g_db / 20); fi, fo = int(.08 * SR), int(mu.get("fade_out_s", .8) * SR); m_[:fi] *= np.linspace(0, 1, fi); m_[-fo:] *= np.linspace(1, 0, fo) ** 1.5
     mix = (mix + m_).astype(np.float32)
 mix.tofile(voice2)
-ln = "loudnorm=I=-14:TP=-1.5:LRA=7"; inp = ["-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", voice2]
-log = run(["ffmpeg", "-hide_banner", *inp, "-af", ln + ":print_format=json", "-f", "null", "-"], capture_output=True, text=True).stderr
-m = json.loads(log[log.rindex("{"):log.rindex("}") + 1])
-ln += f":measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}"
-run(["ffmpeg", "-v", "error", "-y", "-i", vid, *inp, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", ln, "-ar", "48000", "-ac", "2", "-c:a", "aac", "-b:a", "192k",
+inp = ["-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", voice2]
+def loudness(af):  # integrated loudness of the final stereo sound with this filter
+    log = run(["ffmpeg", "-hide_banner", *inp, "-af", af + ",aformat=channel_layouts=stereo,ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr
+    return float(log.rsplit("I:", 1)[1].split()[0])
+gain = 0.0   # plain gain plus a peak limiter, measured twice: lands on -14 LUFS (loudnorm alone fell back to its dynamic mode, about -15.5)
+for _ in range(3):
+    af = f"volume={gain:.2f}dB,alimiter=limit=0.84:attack=2:release=60:level=false"; got = loudness(af)
+    if abs(got + 14) < .3: break
+    gain += -14 - got
+print(f"loudness {got:.1f} LUFS")
+run(["ffmpeg", "-v", "error", "-y", "-i", vid, *inp, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", af, "-ar", "48000", "-ac", "2", "-c:a", "aac", "-b:a", "192k",
      "-map_metadata", "-1", "-shortest", "-movflags", "+faststart", out])
-print("done:", out)
+def stamp(t): return f"{int(t // 3600):02d}:{int(t % 3600 // 60):02d}:{int(t % 60):02d},{int(t % 1 * 1000):03d}"
+cues = sorted((to_out(s_), t) for s_, t, *_ in P.get("captions", []) if t.strip() and to_out(s_) < DUR)   # from the plan's captions, which were checked by hand
+with open(out.rsplit(".", 1)[0] + ".srt", "w", encoding="utf-8") as f_:
+    for n_, (t0, t) in enumerate(cues):
+        t1 = next((c[0] for c in caps if c[0] > t0 + .01), DUR)
+        f_.write(f"{n_ + 1}\n{stamp(max(t0, 0))} --> {stamp(min(t1, DUR))}\n{t}\n\n")
+print("done:", out, "and", out.rsplit(".", 1)[0] + ".srt")

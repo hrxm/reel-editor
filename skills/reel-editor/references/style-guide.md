@@ -31,10 +31,10 @@ Canvas: 1080 x 1920, 30 fps. Positions are measured from the top.
 **Colour.** Original by default, because every room has its own light. If the video is dark, show the user the same still with `brightness` 0, 10 and 20 and let them pick. If they have a hand-edited version they like, measure it and copy it with `color_curve`.
 
 **Sound**
-- Voice: low rumble removed, light noise reduction, compression, final level about -14 LUFS.
-- Music: 19 dB below the voice during speech and 12 dB below in the pauses. Fades out at the end.
+- Voice: low rumble removed, noise reduction only in a noisy room (`"voice": {"denoise": "auto"}`, or `true`/`false`), gentle compression, final level -14 LUFS.
+- Music: 26 dB below the voice during speech and 19 dB below in the pauses. Fades out at the end; a short track loops.
 - A soft whoosh when a clip enters and a small pop on highlight words.
 
 ## Settings
 
-Anything from `settings.json` can also go in the plan, only for that video: `fonts`, `speed`, `brightness`, `music` (`file`, `start`, `speech_db`, `pause_db`, `fade_out_s`, or `false` for none), `title_size` 62, `title_y` 395, `title_tilt` 1.7, `title_line_gap` 0.98, `caption_size` 66, `caption_y` 1335, `safe_area`, `caption_weight` 740, `highlight_size` 150, `highlight_color` [255, 221, 51], `opening_punch` true, `sound_effects` true. For full control of the colour, `color_curve` takes input and output levels: `{"in": [0, 128, 255], "r": [...], "g": [...], "b": [...]}`.
+Anything from `settings.json` can also go in the plan, only for that video: `fonts`, `speed`, `brightness`, `music` (`file`, `start`, `speech_db`, `pause_db`, `fade_out_s`, or `false` for none), `voice` (`denoise`), `pauses` (`threshold_db`, `min_s`, `keep_s`), `title_size` 62, `title_y` 395, `title_tilt` 1.7, `title_line_gap` 0.98, `caption_size` 66, `caption_y` 1335, `safe_area`, `caption_weight` 740, `highlight_size` 150, `highlight_color` [255, 221, 51], `opening_punch` true, `sound_effects` true. For full control of the colour, `color_curve` takes input and output levels: `{"in": [0, 128, 255], "r": [...], "g": [...], "b": [...]}`.

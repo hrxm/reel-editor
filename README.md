@@ -18,6 +18,7 @@ Record yourself talking. Claude turns it into a finished vertical Reel, on your 
 | | Title, captions, zooms and split-screen clips |
 | | Text placed clear of the Instagram buttons |
 | | Clean voice, with music that gets quieter when you speak |
+| | A check that no word or syllable was cut, and a captions file (.srt) |
 
 The look is yours: on the first run Claude asks about fonts, colours, brightness, pace and music, shows you examples, and remembers your answers.
 
