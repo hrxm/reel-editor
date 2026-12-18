@@ -1,3 +1,9 @@
+> [!IMPORTANT]
+> ## ⭐ Press Star, right above this box
+> **New to GitHub?** A star is like a "like" that also saves this page in your list. It shows people the project is useful, helps them find it, and helps me a lot. You only need a free GitHub account.
+>
+> **📲 Made a Reel with it? Show me!** Tag [@hrxm](https://instagram.com/hrxm) on Instagram. I would love to see how you use it.
+
 ![Reel Editor for Claude Code: raw video in, Reel out](cover.png)
 
 # Reel Editor for Claude Code
@@ -5,11 +11,6 @@
 [![Downloads](https://img.shields.io/github/downloads/hrxm/reel-editor/total?label=downloads&color=10312b)](https://github.com/hrxm/reel-editor/releases/latest) [![Stars](https://img.shields.io/github/stars/hrxm/reel-editor?color=ffdd33)](https://github.com/hrxm/reel-editor/stargazers) [![License: MIT](https://img.shields.io/badge/license-MIT-10312b)](LICENSE)
 
 Record yourself talking. Claude turns it into a finished vertical Reel, on your own computer.
-
-> [!TIP]
-> **New to GitHub? Press ⭐ Star at the top of this page.** It is like a "like" that also saves the page in your list. It shows other people that the project is useful, helps them find it, and helps me a lot. All you need is a free GitHub account.
->
-> **Made a Reel with it? Show me!** Tag [@hrxm](https://instagram.com/hrxm) on Instagram. I would love to see how you use it.
 
 | You give | You get |
 |---|---|
